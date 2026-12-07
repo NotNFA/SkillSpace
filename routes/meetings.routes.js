@@ -146,7 +146,7 @@ router.get('/api/meetings',auth,async(req,res)=>{
 router.post('/api/account/history/meetings/clear',auth,async(req,res)=>{
  try {
   const result=await pg.query(`INSERT INTO meeting_history_hidden (meeting_id,user_id) SELECT id,$1 FROM meetings WHERE requester_id=$1 OR receiver_id=$1 ON CONFLICT (meeting_id,user_id) DO NOTHING`,[req.user.id]);
-  res.json({message:'Your meeting history has been cleared. Other participants can still see their own history.',hiddenCount:result.rowCount||0});
+  res.json({message:'Meeting history has been deleted.',hiddenCount:result.rowCount||0});
  } catch(e){console.error('Clear meeting history failed:',e.message);res.status(500).json({error:'Could not clear meeting history.'});}
 });
 
