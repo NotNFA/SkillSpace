@@ -1,20 +1,23 @@
 'use strict';
 
 const { Pool } = require('pg');
+const fs = require('node:fs');
+const { getPostgresSslOptions, sanitizePostgresConnectionString } = require('../config/postgres-ssl');
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error('DATABASE_URL is required. Configure it in the runtime environment before starting SkillSpace.');
 }
 
-const isLocal = /^(localhost|127\.0\.0\.1|::1)(:\d+)?$/i.test(
-  (() => { try { return new URL(connectionString).host; } catch { return ''; } })()
-);
-const sslDisabled = String(process.env.PGSSLMODE || '').toLowerCase() === 'disable';
+let rootCertificatePath = process.env.PGSSLROOTCERT || '';
+try { rootCertificatePath ||= new URL(connectionString).searchParams.get('sslrootcert') || ''; } catch {}
+const rootCertificate = rootCertificatePath ? fs.readFileSync(rootCertificatePath, 'utf8') : null;
+const sslOptions = getPostgresSslOptions({ connectionString, sslMode: process.env.PGSSLMODE, rootCertificate });
+const poolConnectionString = sanitizePostgresConnectionString(connectionString);
 
 const pool = new Pool({
-  connectionString,
-  ssl: sslDisabled || isLocal ? false : { rejectUnauthorized: false },
+  connectionString: poolConnectionString,
+  ssl: sslOptions,
   max: Math.max(1, Math.min(Number.parseInt(process.env.PG_POOL_MAX || '5', 10) || 5, 20)),
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
@@ -75,7 +78,7 @@ const REQUIRED_TABLES = Object.freeze([
   'project_feedback', 'assurance_notifications', 'creator_payment_methods',
   'milestone_payments', 'payment_documents', 'notification_reads',
   'global_chat_messages', 'dm_invites', 'dm_conversations', 'dm_messages',
-  'testimonials', 'user_bans', 'user_reports'
+  'testimonials', 'user_bans', 'user_reports', 'api_rate_limits'
 ]);
 
 async function checkRequiredTables() {
@@ -93,7 +96,7 @@ async function checkRequiredTables() {
 }
 
 
-const REQUIRED_ID_TABLES = Object.freeze(REQUIRED_TABLES.filter(name => !['notification_reads', 'creator_payment_methods', 'user_bans'].includes(name)));
+const REQUIRED_ID_TABLES = Object.freeze(REQUIRED_TABLES.filter(name => !['notification_reads', 'creator_payment_methods', 'user_bans', 'api_rate_limits'].includes(name)));
 
 function quoteIdentifier(value) {
   return `"${String(value).replace(/"/g, '""')}"`;
