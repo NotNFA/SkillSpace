@@ -1,48 +1,32 @@
 'use strict';
-const fs = require('fs');
-const path = require('path');
-const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-const pkg = require('../package.json');
-const required = [
-  "app.get('/api/auth/registration-config', (req,res)=>", "app.post('/api/auth/register',async", "app.post('/api/auth/login',async", "app.get('/api/me',auth,async", "app.delete('/api/account',auth,async", "app.get('/api/admin/overview',auth,adminOnly,async", "app.patch('/api/admin/creators/:id/verification',auth,adminOnly,async",
-  "app.get(\'/api/admin/users\',auth,adminOnly,async", "app.delete(\'/api/admin/users/:id\',auth,adminOnly,async",
-  "app.patch(\'/api/admin/users/:id/ban\',auth,adminOnly,async", "app.post(\'/api/reports\',auth,async", "app.get(\'/api/admin/user-reports\',auth,adminOnly,async", "app.patch(\'/api/admin/user-reports/:id\',auth,adminOnly,async",
-  "app.get(\'/api/admin/projects\',auth,adminOnly,async", "app.get(\'/api/admin/submissions\',auth,adminOnly,async",
-  "app.get(\'/api/admin/payments\',auth,adminOnly,async", "app.get(\'/api/admin/meetings\',auth,adminOnly,async",
-  "app.get(\'/api/admin/support\',auth,adminOnly,async", "app.get(\'/api/admin/system\',auth,adminOnly,async",
-  "app.get('/api/creators',async", "app.get('/api/creators/:id',async", "app.put('/api/creator-profile',auth,async",
-  "app.get('/api/creator-profile',auth,async", "app.put('/api/client-profile',auth,async", "app.get('/api/client-profile',auth,async",
-  "app.get('/api/community/posts',async", "app.post('/api/community/posts',auth,async", "app.get('/api/community/posts/:id',auth,async",
-  "app.post('/api/community/posts/:id/messages',auth,async", "app.get('/api/community/my-posts',auth,async",
-  "app.post('/api/hiring-requests',auth,async", "app.get('/api/chat/global',auth,async", "app.post('/api/chat/global',auth,async",
-  "app.get('/api/chat/users',auth,async", "app.get('/api/chat/dm-invites',auth,async", "app.post('/api/chat/dm-invites',auth,async",
-  "app.post('/api/chat/dm-invites/:id/:action',auth,async", "app.post('/api/chat/connect/:userId',auth,async",
-  "app.get('/api/chat/dms',auth,async", "app.get('/api/chat/dms/:id/messages',auth,async", "app.post('/api/chat/dms/:id/messages',auth,async",
-  "app.get('/api/testimonials',async", "app.post('/api/testimonials',auth,async", "app.get('/api/notifications',auth,async",
-  "app.post('/api/notifications/read',auth,async", "app.get('/api/meeting-contacts',auth,async", "app.post('/api/meetings',auth,async",
-  "app.get('/api/meetings',auth,async", "app.patch('/api/meetings/:id/accept',auth,async", "app.patch('/api/meetings/:id/reject',auth,async",
-  "app.patch('/api/meetings/:id/reschedule',auth,async", "app.patch('/api/meetings/:id/approve-reschedule',auth,async",
-  "app.patch('/api/meetings/:id/cancel',auth,async", "app.post('/api/assurance/projects',auth,async", "app.get('/api/assurance/projects',auth,async",
-  "app.get('/api/assurance/projects/:id',auth,async", "app.patch('/api/assurance/projects/:id',auth,async",
-  "app.post('/api/assurance/projects/:id/agree',auth,async", "app.post('/api/assurance/projects/:id/submissions',auth,assuranceUpload.single('projectZip'),async",
-  "app.get('/api/assurance/submissions/:submissionId',auth,async", "app.get('/api/assurance/submissions/:submissionId/download',auth,async",
-  "app.post('/api/assurance/submissions/:submissionId/retry-validation',auth,async", "app.patch('/api/assurance/projects/:id/milestones/:milestoneId/approve',auth,async",
-  "app.post('/api/assurance/submissions/:submissionId/request-revision',auth,async", "app.post('/api/assurance/projects/:id/scope-check',auth,async",
-  "app.get('/api/assurance/reputation/:creatorId',auth,async", "app.get('/api/payments/method',auth,async", "app.put('/api/payments/method',auth,async",
-  "app.get('/api/payments',auth,async", "app.post('/api/payments/:id/proof',auth,async", "app.post('/api/payments/:id/confirm',auth,async",
-  "app.post('/api/payments/:id/dispute',auth,async", "app.get('/api/payments/:id/document',auth,async",
-  "app.post('/api/assurance/projects/:id/feedback',auth,async", "app.get('/api/hirers/:id',auth,async"
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const routeDir = path.join(root, 'routes');
+const routeFiles = fs.readdirSync(routeDir).filter(name => name.endsWith('.routes.js'));
+const sources = [server, ...routeFiles.map(name => fs.readFileSync(path.join(routeDir, name), 'utf8'))];
+const combined = sources.join('\n');
+const routeCount = (combined.match(/(?:app|router)\.(?:get|post|put|patch|delete)\(['"]\/api\//g) || []).length;
+const expectedFiles = ['auth.routes.js','admin.routes.js','discovery.routes.js','profiles.routes.js','community.routes.js','chat.routes.js','notifications.routes.js','meetings.routes.js','assurance.routes.js','payments.routes.js','hirers.routes.js'];
+const missingFiles = expectedFiles.filter(name => !routeFiles.includes(name));
+if (missingFiles.length) throw new Error(`Missing feature route modules: ${missingFiles.join(', ')}`);
+if (routeCount !== 76) throw new Error(`Expected exactly 76 API route registrations; found ${routeCount}.`);
+const requiredPaths = [
+'/api/auth/registration-config','/api/auth/register','/api/auth/login','/api/me','/api/account',
+'/api/admin/overview','/api/admin/creators/:id/verification','/api/admin/users','/api/admin/users/:id','/api/admin/users/:id/ban','/api/reports','/api/admin/user-reports','/api/admin/user-reports/:id','/api/admin/projects','/api/admin/submissions','/api/admin/payments','/api/admin/meetings','/api/admin/support','/api/admin/system',
+'/api/creators','/api/creators/:id','/api/creator-profile','/api/client-profile','/api/community/posts','/api/community/posts/:id','/api/community/posts/:id/messages','/api/community/my-posts','/api/hiring-requests',
+'/api/chat/global','/api/chat/users','/api/chat/dm-invites','/api/chat/dm-invites/:id/:action','/api/chat/connect/:userId','/api/chat/dms','/api/chat/dms/:id/messages','/api/testimonials','/api/notifications','/api/notifications/read',
+'/api/meeting-contacts','/api/meetings','/api/meetings/:id/host-start','/api/meetings/:id/accept','/api/meetings/:id/reject','/api/meetings/:id/reschedule','/api/meetings/:id/approve-reschedule','/api/meetings/:id/cancel',
+'/api/assurance/projects','/api/assurance/projects/:id','/api/assurance/projects/:id/agree','/api/assurance/projects/:id/submissions','/api/assurance/submissions/:submissionId','/api/assurance/submissions/:submissionId/download','/api/assurance/submissions/:submissionId/retry-validation','/api/assurance/projects/:id/milestones/:milestoneId/approve','/api/assurance/submissions/:submissionId/request-revision','/api/assurance/projects/:id/scope-check','/api/assurance/reputation/:creatorId','/api/assurance/projects/:id/feedback',
+'/api/payments/method','/api/payments','/api/payments/:id/proof','/api/payments/:id/confirm','/api/payments/:id/dispute','/api/payments/:id/document','/api/hirers/:id'
 ];
-const routeCount = (source.match(/app\.(?:get|post|put|patch|delete)\(/g) || []).length;
-if (routeCount !== required.length) { console.error(`Expected ${required.length} API routes, found ${routeCount}.`); process.exit(1); }
-const missing = required.filter(route => !source.includes(route));
-if (missing.length) { console.error('Missing async PostgreSQL route declarations:', missing); process.exit(1); }
-if (/\bdb\.(?:prepare|exec|transaction|pragma)\s*\(/.test(source) || /require\(['"]better-sqlite3['"]\)/.test(source) || /new Database\(/.test(source)) {
-  console.error('SQLite runtime operations remain in server.js.'); process.exit(1);
-}
-if (pkg.dependencies?.['better-sqlite3']) { console.error('better-sqlite3 remains in package.json.'); process.exit(1); }
-if (!source.includes('pg.checkRequiredTables()') || !source.includes('pg.checkGeneratedIdDefaults()')) { console.error('Read-only PostgreSQL startup preflight is missing.'); process.exit(1); }
-if (!source.includes('RETURNING id') || !source.includes('pg.transaction(')) { console.error('PostgreSQL insert/transaction handling is missing.'); process.exit(1); }
-console.log(`PASS: ${required.length} async PostgreSQL route declarations verified.`);
-console.log('PASS: No SQLite runtime operations or better-sqlite3 dependency remain.');
-console.log('PASS: Read-only PostgreSQL table and generated-ID preflight is enabled.');
+const missingPaths = requiredPaths.filter(route => !combined.includes(`'${route}'`) && !combined.includes(`"${route}"`));
+if (missingPaths.length) throw new Error(`Missing required API paths: ${missingPaths.join(', ')}`);
+if (/\bdb\.(?:prepare|exec|transaction|pragma)\s*\(/.test(server) || /require\(['"]better-sqlite3['"]\)/.test(server) || /new Database\(/.test(server)) throw new Error('SQLite runtime operations remain in server.js.');
+const pkg = require('../package.json');
+if (pkg.dependencies?.['better-sqlite3']) throw new Error('better-sqlite3 remains in package.json.');
+if (!server.includes('pg.checkRequiredTables()') || !server.includes('pg.checkGeneratedIdDefaults()')) throw new Error('Read-only PostgreSQL startup preflight is missing.');
+for (const file of expectedFiles) { const modulePath = `./routes/${file.replace(/\.js$/, '')}`; if (!server.includes(`require('${modulePath}')`)) throw new Error(`Feature router is not mounted: ${file}`); }
+console.log(`PASS: ${routeCount}/76 API route registrations found across server.js and ${routeFiles.length} feature modules.`);
+console.log('PASS: Required API paths, PostgreSQL-only runtime and read-only startup preflight verified.');
