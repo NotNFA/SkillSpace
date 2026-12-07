@@ -28,14 +28,14 @@ function createHarness() {
   for (const [, register] of modules) register(app, context);
   return { registrations, auth, adminOnly };
 }
-test('all feature modules register the expected 76 API routes', () => {
+test('all feature modules register the expected 82 API routes', () => {
   const { registrations } = createHarness();
-  assert.equal(registrations.length, 76);
+  assert.equal(registrations.length, 82);
   const keys = new Set(registrations.map(r => `${r.method} ${r.route}`));
   for (const expected of [
     'post /api/auth/register','get /api/creators','put /api/creator-profile','post /api/community/posts',
     'post /api/chat/global','post /api/chat/dms/:id/messages','get /api/notifications',
-    'post /api/meetings','patch /api/meetings/:id/accept','post /api/assurance/projects',
+    'post /api/meetings','post /api/account/history/meetings/clear','get /api/zoom/connection','post /api/zoom/connect','get /api/zoom/callback','delete /api/zoom/connection','post /api/meetings/:id/host-settings','patch /api/meetings/:id/accept','post /api/assurance/projects',
     'post /api/assurance/projects/:id/submissions','get /api/payments','post /api/payments/:id/proof',
     'get /api/admin/overview','post /api/reports'
   ]) assert.ok(keys.has(expected), `Missing ${expected}`);
