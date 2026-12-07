@@ -1117,7 +1117,7 @@ async function clearPageHistory(page){
  if(!confirm(`Clear all previous ${labels[page]} records from this account? This will not delete or affect records visible to other accounts.`))return;
  try{
   const d=await api(`/api/account/history/${page}/clear`,{method:'POST',body:JSON.stringify({})});
-  toast(d.message||'History cleared.');
+  toast(page==='meetings'?'Meeting history has been deleted.':(d.message||'History cleared.'));
   if(page==='meetings')await showMyMeetings();
   else if(page==='projects')await showAssuranceWorkspace();
   else if($('notificationsModal')?.classList.contains('open')){closeModal('notificationsModal');await openNotifications()}
