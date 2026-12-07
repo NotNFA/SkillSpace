@@ -69,7 +69,7 @@ io.on('connection', socket => {
 function emitUser(userId, event, payload) { if (userId) io.to(`user:${Number(userId)}`).emit(event, payload); }
 function emitMeeting(meeting, event) {
   if (!meeting) return;
-  const safe = { id: meeting.id, status: meeting.status, requester_id: meeting.requester_id, receiver_id: meeting.receiver_id, title: meeting.title, meeting_date: meeting.status === 'confirmed' ? meeting.meeting_date : null, duration: meeting.status === 'confirmed' ? meeting.duration : null, meeting_type: meeting.status === 'confirmed' ? meeting.meeting_type : null, join_url: meeting.status === 'confirmed' ? meeting.join_url : '', updated_at: meeting.updated_at };
+  const safe = { id: meeting.id, status: meeting.status, requester_id: meeting.requester_id, receiver_id: meeting.receiver_id, title: meeting.title, meeting_date: meeting.status === 'confirmed' ? meeting.meeting_date : null, duration: meeting.status === 'confirmed' ? meeting.duration : null, meeting_type: meeting.status === 'confirmed' ? meeting.meeting_type : null, updated_at: meeting.updated_at }; // No Zoom URLs are broadcast in realtime payloads. Each role fetches its authorized link from the API.
   emitUser(meeting.requester_id, event, safe); emitUser(meeting.receiver_id, event, safe);
   emitUser(meeting.requester_id, 'notification:new', { type:'meeting', meetingId:meeting.id, status:meeting.status });
   emitUser(meeting.receiver_id, 'notification:new', { type:'meeting', meetingId:meeting.id, status:meeting.status });
@@ -124,40 +124,6 @@ async function clientData(id){
 
 
 
-async function createZoomMeeting(meeting, hostEmail) {
-  const { ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET } = process.env;
-  if (!ZOOM_ACCOUNT_ID || !ZOOM_CLIENT_ID || !ZOOM_CLIENT_SECRET) {
-    throw new Error('Zoom is not configured. Add ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET to .env, then restart SkillSpace.');
-  }
-  const basic = Buffer.from(`${ZOOM_CLIENT_ID}:${ZOOM_CLIENT_SECRET}`).toString('base64');
-  const tokenResp = await fetch(`https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(ZOOM_ACCOUNT_ID)}`, {
-    method:'POST', headers:{Authorization:`Basic ${basic}`}
-  });
-  const tokenData = await tokenResp.json();
-  if (!tokenResp.ok || !tokenData.access_token) throw new Error(tokenData.reason || tokenData.message || 'Zoom authentication failed. Check Server-to-Server OAuth credentials and scopes.');
-  const host = hostEmail || process.env.ZOOM_HOST_USER || 'me'; // First scheduler remains the permanent Zoom host.
-  const start = new Date(meeting.meeting_date);
-  const zoomResp = await fetch(`https://api.zoom.us/v2/users/${encodeURIComponent(host)}/meetings`, {
-    method:'POST',
-    headers:{Authorization:`Bearer ${tokenData.access_token}`,'Content-Type':'application/json'},
-    body:JSON.stringify({
-      topic:meeting.title,
-      type:2,
-      start_time:start.toISOString(),
-      duration:meeting.duration,
-      timezone:'Asia/Kolkata',
-      agenda:meeting.purpose || '',
-      settings:{join_before_host:false,waiting_room:true,approval_type:2}
-    })
-  });
-  const zoomData = await zoomResp.json();
-  if (!zoomResp.ok || !zoomData.join_url) {
-    const detail = zoomData.message || 'Zoom could not create the meeting. Check app scopes and host permissions.';
-    throw new Error(`${detail} The original scheduler must be a licensed/authorized Zoom user in this Zoom account for true Zoom host privileges.`);
-  }
-  if (!zoomData.start_url) throw new Error('Zoom created the meeting but did not return a host start link. Check that the original scheduler is an authorized Zoom host.');
-  return {id:String(zoomData.id),join_url:zoomData.join_url,start_url:zoomData.start_url};
-}
 async function meetingForUser(id,userId) {
  return pg.one(`SELECT m.*, a.name AS requester_name, a.email AS requester_email, a.role AS requester_role,b.name AS receiver_name,b.email AS receiver_email, b.role AS receiver_role FROM meetings m JOIN users a ON a.id=m.requester_id JOIN users b ON b.id=m.receiver_id WHERE m.id=$1 AND (m.requester_id=$2 OR m.receiver_id=$2)`,[id,userId]);
 }
@@ -405,7 +371,7 @@ async function recordAssuranceNotificationPg(userId,type,message,projectId=null,
 }
 
 // Feature routers are mounted after their shared services/helpers have been initialized.
-const routeContext = { express, path, fs, bcrypt, jwt, http, multer, yauzl, cloudinaryStorage, JWT_SECRET, pg, server, IS_PRODUCTION, allowedClientOrigins, io, authRateLimit, PORT, TALENT_CATEGORIES, sign, auth, ADMIN_EMAILS, isAdminEmail, adminOnly, publicUser, safeJson, creatorData, clientData, emitUser, emitMeeting, createZoomMeeting, meetingForUser, publicMeetingForUser, assuranceUpload, ASSURANCE_UPLOAD_DIR, MAX_AI_RETRIES, AI_RETRY_COOLDOWN_MS, assuranceAmount, cleanAssuranceStrings, validAssuranceDate, safeZipName, redactSecrets, inspectZip, callGeminiInteractionsJson, deterministicChecks, AI_REQUEST_TIMEOUT_MS, buildVerificationPrompt, AI_RESPONSE_SCHEMA, fetchJsonWithTimeout, extractAssistantText, callOpenAICompatibleJson, callOneAIProvider, validateProviderPayload, verifyRequirementsWithGemini, persistValidation, runSubmissionValidation, queueSubmissionValidation, projectForUserPg, projectDetailsPg, makeBlueprintSnapshotPg, saveBlueprintRevisionPg, recordAssuranceNotificationPg };
+const routeContext = { express, path, fs, bcrypt, jwt, http, multer, yauzl, cloudinaryStorage, JWT_SECRET, pg, server, IS_PRODUCTION, allowedClientOrigins, io, authRateLimit, PORT, TALENT_CATEGORIES, sign, auth, ADMIN_EMAILS, isAdminEmail, adminOnly, publicUser, safeJson, creatorData, clientData, emitUser, emitMeeting, meetingForUser, publicMeetingForUser, assuranceUpload, ASSURANCE_UPLOAD_DIR, MAX_AI_RETRIES, AI_RETRY_COOLDOWN_MS, assuranceAmount, cleanAssuranceStrings, validAssuranceDate, safeZipName, redactSecrets, inspectZip, callGeminiInteractionsJson, deterministicChecks, AI_REQUEST_TIMEOUT_MS, buildVerificationPrompt, AI_RESPONSE_SCHEMA, fetchJsonWithTimeout, extractAssistantText, callOpenAICompatibleJson, callOneAIProvider, validateProviderPayload, verifyRequirementsWithGemini, persistValidation, runSubmissionValidation, queueSubmissionValidation, projectForUserPg, projectDetailsPg, makeBlueprintSnapshotPg, saveBlueprintRevisionPg, recordAssuranceNotificationPg };
 require('./routes/auth.routes')(app, routeContext);
 require('./routes/discovery.routes')(app, routeContext);
 require('./routes/profiles.routes')(app, routeContext);

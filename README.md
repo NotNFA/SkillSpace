@@ -127,3 +127,8 @@ Do not reset, truncate, or recreate an existing production database during deplo
 ## License
 
 All rights reserved.
+
+
+## Zoom meetings (per-user accounts)
+
+Each Client/Creator must connect their own Zoom account from **My Meetings → Connect Zoom** before scheduling. Configure `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` and the exact `ZOOM_REDIRECT_URI` in Render, then apply `db/20261207_zoom_per_user_oauth_and_meeting_settings.sql` in Supabase. The original requester is the host; their private host URL is never returned to the participant. Participants receive the ordinary join URL only after the host saves the optional Join Before Host and Waiting Room settings in the host popup. See `ZOOM_FIRST_SCHEDULER_HOST_IMPLEMENTATION.md` for the deployment sequence and OAuth app requirements.
