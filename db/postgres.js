@@ -78,7 +78,7 @@ const REQUIRED_TABLES = Object.freeze([
   'project_feedback', 'assurance_notifications', 'creator_payment_methods',
   'milestone_payments', 'payment_documents', 'notification_reads',
   'global_chat_messages', 'dm_invites', 'dm_conversations', 'dm_messages',
-  'testimonials', 'user_bans', 'user_reports', 'api_rate_limits'
+  'testimonials', 'user_bans', 'user_reports', 'api_rate_limits', 'meeting_history_hidden', 'zoom_user_connections'
 ]);
 
 async function checkRequiredTables() {
@@ -96,7 +96,7 @@ async function checkRequiredTables() {
 }
 
 
-const REQUIRED_ID_TABLES = Object.freeze(REQUIRED_TABLES.filter(name => !['notification_reads', 'creator_payment_methods', 'user_bans', 'api_rate_limits'].includes(name)));
+const REQUIRED_ID_TABLES = Object.freeze(REQUIRED_TABLES.filter(name => !['notification_reads', 'creator_payment_methods', 'user_bans', 'api_rate_limits', 'meeting_history_hidden', 'zoom_user_connections'].includes(name)));
 
 function quoteIdentifier(value) {
   return `"${String(value).replace(/"/g, '""')}"`;

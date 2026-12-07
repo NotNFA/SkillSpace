@@ -21,7 +21,9 @@ Apply migrations manually, one at a time, to the intended database after reviewi
 - `20261108_admin_moderation.sql` — account bans and user reports.
 - `20261108_meeting_host_start_link.sql` — private Zoom host-start URL.
 - `20261207_shared_rate_limits.sql` — shared rate-limit bucket table required by the updated authentication limiter.
+- `20261207_meeting_history_visibility.sql` — per-user meeting-history hiding; clearing one user's history does not delete shared meeting rows.
+- `20261207_zoom_per_user_oauth_and_meeting_settings.sql` — per-user Zoom OAuth connection storage and optional host-selected admission settings.
 
-The application never runs migrations automatically. `npm run db:check` is read-only. After applying the shared rate-limit migration, run `npm run db:check` and confirm all required tables and generated ID defaults pass before deploying the code that uses it.
+The application never runs migrations automatically. `npm run db:check` is read-only. Apply each migration required by the features you deploy, then run `npm run db:check` and confirm all required tables and generated ID defaults pass before deploying the code that uses them.
 
 Never reset, truncate, recreate, or bulk-import over the existing Supabase project as part of this workflow.
