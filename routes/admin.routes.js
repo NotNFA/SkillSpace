@@ -154,7 +154,7 @@ router.get('/api/admin/support',auth,adminOnly,async(req,res)=>{
 
 router.get('/api/admin/system',auth,adminOnly,async(req,res)=>{
  res.json({adminEmail:req.user.email,models:{gemini:process.env.GEMINI_MODEL||'not configured',groq:process.env.GROQ_MODEL||'not configured',openrouter:process.env.OPENROUTER_MODEL||'not configured'},
- providers:{gemini:Boolean(process.env.GEMINI_API_KEY),groq:Boolean(process.env.GROQ_API_KEY),openrouter:Boolean(process.env.OPENROUTER_API_KEY),cloudinary:Boolean(process.env.CLOUDINARY_CLOUD_NAME&&process.env.CLOUDINARY_API_KEY&&process.env.CLOUDINARY_API_SECRET),zoom:Boolean(process.env.ZOOM_ACCOUNT_ID&&process.env.ZOOM_CLIENT_ID&&process.env.ZOOM_CLIENT_SECRET)}});
+ providers:{gemini:Boolean(process.env.GEMINI_API_KEY),groq:Boolean(process.env.GROQ_API_KEY),openrouter:Boolean(process.env.OPENROUTER_API_KEY),cloudinary:Boolean(process.env.CLOUDINARY_CLOUD_NAME&&process.env.CLOUDINARY_API_KEY&&process.env.CLOUDINARY_API_SECRET),zoom:Boolean(process.env.ZOOM_CLIENT_ID&&process.env.ZOOM_CLIENT_SECRET&&process.env.ZOOM_REDIRECT_URI)}});
 });
 
   app.use(router);
