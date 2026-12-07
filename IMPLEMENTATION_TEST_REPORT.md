@@ -1,3 +1,5 @@
+> **Historical test record:** The SQLite schema/smoke-test items below describe an earlier development phase. They are not current PostgreSQL runtime verification and must not be used to run SQLite migrations against Supabase.
+
 # SkillSpace Smart Project Assurance — Test Report
 
 ## Passed checks
@@ -34,3 +36,11 @@
 3. Set Zoom Server-to-Server OAuth credentials if you need to test Zoom meetings.
 4. Run `npm install`, then `npm start`.
 5. Test with separate client and creator accounts; submit a ZIP with Gemini configured and again with Gemini unavailable, then retry the stored pending submission after restoring the API key.
+
+
+## Current Airbase source verification (2026-12-07)
+
+- 26 JavaScript files and 4 inline frontend script blocks passed syntax checks.
+- All 76 API routes registered across 11 route modules.
+- Route registration/auth preservation, JWT, CORS, security headers, shared PostgreSQL rate-limit behavior and PostgreSQL TLS policy tests passed (16/16).
+- Live PostgreSQL schema, Render deployment, Cloudinary, Zoom, Gemini, browser E2E and payment workflows remain untested in this offline source session.

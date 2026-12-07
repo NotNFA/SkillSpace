@@ -8,10 +8,14 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "check": "node --check server.js",
+    "check:syntax": "node scripts/check-syntax.js",
     "check:pg-routes": "node scripts/check-postgres-routes.js",
     "db:check": "node scripts/check-postgres.js",
     "cloudinary:check": "node scripts/test-cloudinary.js",
-    "cloudinary:migrate-local": "node scripts/migrate-local-submissions-to-cloudinary.js"
+    "cloudinary:migrate-local": "node scripts/migrate-local-submissions-to-cloudinary.js",
+    "test": "node --test test/*.test.js",
+    "check:all": "npm run check:syntax && npm run check:pg-routes && npm test",
+    "db:export": "node scripts/export-postgres-schema.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

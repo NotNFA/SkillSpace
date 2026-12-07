@@ -26,5 +26,6 @@
   "foreign_key_check": "passed",
   "submission_files_verified": true,
   "dummy_accounts_removed": 20,
-  "remaining_user_accounts": 2
+  "remaining_user_accounts": 2,
+  "snapshot_note": "Historical migration snapshot containing counts for 22 listed data tables at the time it was created. The current application startup contract checks 27 PostgreSQL tables. These counts are not a live Supabase inventory and must not be treated as current production counts."
 }

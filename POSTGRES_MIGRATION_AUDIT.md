@@ -1,60 +1,32 @@
-# SkillSpace SQLite → Supabase PostgreSQL: Audit Status
+# SkillSpace PostgreSQL Runtime Audit — Current Source Status
 
-**Status: NOT CONVERTED — this package is an interim audit, not a production-ready PostgreSQL build.**
+**Current source status:** The active backend uses the PostgreSQL `pg` driver through `db/postgres.js`. This document supersedes the earlier interim SQLite audit below, which described an older project snapshot and is retained here only as historical context.
 
-## What was inspected
+## Current implementation confirmed in this source package
 
-- Project root: `Final CreatrHub/SkillSpace`
-- Main backend: `server.js` (857 lines)
-- Frontend: `public/index.html` and supplied public assets
-- Existing SQLite schema: `schema.sql`
-- Existing local SQLite backup: `creatrhub.db`
-- Existing migration notes: `DATA_MIGRATION_SUMMARY.json`, `DATA_PRESERVATION_README.txt`
-- Existing test notes: `IMPLEMENTATION_TEST_REPORT.md`
+- `server.js` imports `./db/postgres`; active database operations use parameterized PostgreSQL queries and asynchronous helpers.
+- `better-sqlite3` is not a runtime dependency and SQLite runtime calls are not present in `server.js`.
+- Startup performs read-only checks for 28 required tables and generated-ID defaults/sequence positions. It does not create, alter, truncate, reset, or import Supabase data.
+- `schema.sqlite.reference.sql` is a legacy SQLite reference artifact; it is not executed by the production server. Use `npm run db:export` to create a schema-only snapshot from the real Supabase catalog.
+- Authentication rate limiting now uses a shared PostgreSQL table (`api_rate_limits`) and requires `db/20261207_shared_rate_limits.sql` to be applied before deployment. PostgreSQL TLS certificate verification is enabled by default; an optional `PGSSLROOTCERT` can provide a custom CA.
+- The JWT secret must be configured in the runtime environment and contain at least 32 characters.
+- HTTP and Socket.IO origin checks use the configured frontend origin allowlist.
 
-## Findings
+## What this ZIP cannot prove
 
-The active backend still imports `better-sqlite3`, opens `creatrhub.db`, enables SQLite pragmas, executes `schema.sql`, and performs startup DDL/backfills against SQLite.
+- Whether the live Supabase project currently has every required table, column, constraint, index, identity default or sequence position.
+- Whether the production Render environment has the correct `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, Cloudinary and integration credentials.
+- Whether the deployed application passes real browser, payment, Zoom, chat, notification and Smart Project Assurance workflows.
+- Whether historical Git commit authorship and maintenance cadence have improved.
 
-Static occurrence counts in `server.js`:
+## Safe verification before deployment
 
-| Pattern | Count |
-|---|---:|
-| `db.prepare()` | 179 |
-| `db.exec()` | 4 |
-| `db.pragma()` | 1 |
-| `db.transaction()` | 5 |
-| `lastInsertRowid` | 19 |
-| `INSERT OR IGNORE` | 5 |
+1. In Render, verify `DATABASE_URL`, `JWT_SECRET` (32+ characters), `CLIENT_URL`, and required Cloudinary credentials. Never paste secrets into source control or chat.
+2. Run `npm ci` and `npm run check:all` in CI or a local environment.
+3. Run `npm run db:check` only against the intended Supabase database. It performs read-only checks and does not migrate or modify data.
+4. Test all user-facing workflows against a staging deployment and safe test accounts.
+5. Check Render logs and `/healthz` and `/readyz` after deployment.
 
-These are not safe to convert through blind text replacement. Route handlers, helper functions, transaction callbacks, background AI verification, and Socket.IO flows all rely on synchronous return values and require coordinated async refactoring.
+## Historical note
 
-## Configuration gap
-
-The uploaded `.env` contained these variable names: PORT, JWT_SECRET, ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET, ZOOM_HOST_USER, CLIENT_URL, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_SITE_URL, AI_REQUEST_TIMEOUT_MS.
-
-`DATABASE_URL` present in uploaded `.env`: **FALSE**.
-
-No live PostgreSQL connection or schema introspection was performed. The existing Supabase schema and constraints therefore remain unverified against the application's SQL requirements. No database migration, table reset, or data modification was attempted.
-
-## Data safety
-
-- The original `creatrhub.db` is retained as a local backup/reference.
-- No Supabase records were touched.
-- The original `.env` was deliberately excluded from this interim package.
-- `node_modules` was excluded; install dependencies from the lockfile.
-- Existing uploads and frontend assets are retained.
-
-## Required work before production
-
-1. Obtain the exact existing Supabase schema/DDL (read-only export is sufficient) and confirm the `DATABASE_URL` is configured in the user's local deployment environment.
-2. Refactor all synchronous SQLite calls into parameterized asynchronous PostgreSQL queries.
-3. Implement dedicated-client transaction handling and PostgreSQL-safe SQL/date/JSON semantics.
-4. Convert all routes, helpers, Socket.IO handlers, AI background tasks, and startup checks.
-5. Add and verify persistent upload storage configuration (Cloudinary).
-6. Run database, API, regression, real-time, and deployment tests against a safe test environment.
-7. Perform a final static SQLite-runtime audit and package only after the app is genuinely running on PostgreSQL.
-
-## Important
-
-This audit ZIP is **not** the requested final converted application. Do not deploy it as the PostgreSQL migration. It is provided to document the actual starting point without risking existing Supabase data or pretending unperformed tests passed.
+An earlier audit described a SQLite-backed snapshot with synchronous `better-sqlite3` calls. That description is not applicable to the current source package. It must not be used as a guide to re-run SQLite migrations or to reset/recreate the current Supabase database.

@@ -1,3 +1,5 @@
+> **Historical note:** SQLite migration/testing statements below refer to an earlier development phase. Current runtime is PostgreSQL-only; do not run SQLite instructions against Supabase.
+
 # SkillSpace notification fixes
 
 - Fixed the side-menu notification badge to update the actual `sideNotifBadge` element and show the unread count rather than the total notification history.

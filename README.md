@@ -13,7 +13,7 @@ SkillSpace is a platform that connects Clients and Creators, allowing users to c
 - Real-time chat and notifications
 - Zoom meeting scheduling and joining
 - Creator payment methods (UPI and Bank)
-- Payment and milestone management
+- Direct UPI/bank payment proof, confirmation, dispute and milestone tracking (SkillSpace does not process or hold funds)
 - User reporting and Admin moderation
 - Creator verification
 - Cloudinary media uploads
@@ -80,13 +80,14 @@ Configure the variables required by your project in `.env`.
 Examples of integrations that may require credentials:
 
 - PostgreSQL / Supabase
-- JWT authentication
+- `JWT_SECRET` (required; at least 32 characters)
+- `CLIENT_URL` (the exact frontend origin; comma-separated when multiple)
 - Cloudinary
 - Zoom API
 - AI provider APIs
-- Payment gateway
+- Direct UPI / bank transfer tracking (SkillSpace does not collect or process the funds)
 
-Refer to `.env.example` for the exact variable names.
+Refer to `.env.example` for the exact variable names. `/healthz` reports process liveness and `/readyz` verifies database connectivity and required tables. Authentication rate limiting is shared through PostgreSQL; apply `db/20261207_shared_rate_limits.sql` before deploying this version.
 
 Never commit `.env` or expose API keys, database passwords, JWT secrets, or payment credentials.
 
@@ -101,8 +102,9 @@ For Render deployment:
 3. Select the appropriate project root directory.
 4. Set the Build Command to `npm install`.
 5. Set the Start Command to `npm start`.
-6. Add the required environment variables in Render.
-7. Deploy the application.
+6. Add the required environment variables in Render, including `JWT_SECRET`, `CLIENT_URL`, and your real `ADMIN_EMAILS` allowlist value (do not use the `.env.example` placeholder). Set `CLIENT_URL` to the exact public frontend origin (for example, `https://your-skillspace-domain.onrender.com`). If you use multiple frontend domains, separate them with commas.
+7. Back up Supabase and apply `db/20261207_shared_rate_limits.sql` in the intended project before deploying this version.
+8. Deploy the application.
 
 Make sure the database and external integrations are configured before deployment.
 
@@ -110,7 +112,7 @@ Make sure the database and external integrations are configured before deploymen
 
 SkillSpace uses PostgreSQL through Supabase.
 
-Database migrations should be applied carefully using the provided migration files.
+Database migrations should be applied carefully using the provided additive SQL files. `schema.sqlite.reference.sql` is a legacy SQLite reference only; do not run it on Supabase. Use `npm run db:export` to capture the actual PostgreSQL schema without exporting data.
 
 Do not reset, truncate, or recreate an existing production database during deployment.
 

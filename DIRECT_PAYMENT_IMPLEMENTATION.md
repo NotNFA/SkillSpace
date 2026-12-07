@@ -1,3 +1,5 @@
+> **Current-runtime clarification (2026-12-07):** This is a historical implementation note. The current active backend stores payment records in PostgreSQL. Any SQLite table/migration wording below refers to an older development stage and is not an instruction to run SQLite migrations on the deployed application.
+
 # SkillSpace Direct Client-to-Creator Payment Tracking
 
 ## Payment model
@@ -37,7 +39,7 @@
 - `GET /api/payments/:id/document?type=client|creator` — owner-only HTML acknowledgement/receipt, printable or saveable as PDF.
 
 ## Database
-Additive SQLite tables: `creator_payment_methods`, `milestone_payments`, and `payment_documents`. Existing tables and rows are not dropped or recreated. Migration runs idempotently at server startup.
+The current PostgreSQL runtime expects `creator_payment_methods`, `milestone_payments`, and `payment_documents` to exist. The application does not create or alter these tables at startup. Apply only the reviewed PostgreSQL migration that matches the actual deployed schema; never run the historical SQLite instructions against Supabase.
 
 ## Limitations / compliance
 - UTR and creator confirmation are user-submitted assertions; SkillSpace does not independently verify bank settlement.

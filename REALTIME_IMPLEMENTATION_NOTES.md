@@ -1,3 +1,5 @@
+> **Current-runtime clarification (2026-12-07):** This is a historical implementation note. The current active backend uses PostgreSQL via `db/postgres.js`; references below to SQLite as the persistent source of truth or to SQLite migrations describe an older development stage and must not be run against the current deployment.
+
 # SkillSpace real-time implementation notes
 
 ## Integrated changes
@@ -8,7 +10,7 @@
 - Added private `meeting:request`, `meeting:confirmed`, `meeting:rejected`, and `meeting:rescheduled` events.
 - Added `notification:new` events for meeting, hiring, and Community-message activity.
 - Added frontend socket lifecycle, JWT auth, reconnection, listener cleanup, and API-backed view refreshes.
-- Kept SQLite and existing meeting endpoints as the persistent source of truth.
+- Preserved the existing meeting endpoints; current persistence is PostgreSQL through `db/postgres.js`.
 - Kept the existing Profile-page meeting request form and the three creator My Meetings actions unchanged.
 - Added `CLIENT_URL` to `.env.example` and deployment notes to README.
 
@@ -48,7 +50,7 @@ The uploaded ZIP's internal project directory is named `SkillSpace-v33-premium`,
 - Added client report review, revision requests, latest-submission approval gates and approval audit fields.
 - Added scope classification/history, project feedback and reputation based on verified platform records.
 - Extended the My Projects workspace and creator profile with assurance status, retry, download and reputation views.
-- Added additive SQLite migrations and documented the new API/environment settings.
+- Historical development note: earlier iterations used additive SQLite migrations; the current production runtime uses PostgreSQL and does not execute those SQLite migrations.
 - Payment collection, escrow/hold-release and creator payouts remain intentionally unimplemented.
 - Static syntax and SQLite schema smoke tests were run. Full browser/runtime, live Gemini and Zoom regression tests could not be run because package installation was blocked by a DNS/network failure in this environment.
 
